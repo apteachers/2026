@@ -1,0 +1,7 @@
+{
+  "task_id": "task-eapcet-self-hosted",
+  "task_description": "Create a self-hosted EAPCET 2026 Score Card Calculator that replaces the external ScoreGuru API dependency with a local Node.js Express server that fetches, parses, and scores EAPCET response sheets.",
+  "status": "in_progress",
+  "feature_order": ["FEAT-001"],
+  "blocked_reason": null
+}

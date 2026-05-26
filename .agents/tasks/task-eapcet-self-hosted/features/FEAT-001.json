@@ -1,0 +1,32 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Create the complete self-hosted EAPCET Score Card Calculator with Node.js Express backend and updated frontend HTML",
+  "status": "in_progress",
+  "steps": [
+    "Create package.json with dependencies: express, axios, cheerio, cors",
+    "Create server.js with Express server that: (a) serves static files (index.html) from the project root, (b) exposes POST /api/answer-key-analyzer endpoint, (c) enables CORS for all origins, (d) listens on port 3000 (configurable via PORT env var)",
+    "Implement the POST /api/answer-key-analyzer endpoint logic: (1) Accept body params: url, paper_lang, category, category_2, rrb_branch, rrb_zone. (2) Use axios to fetch the HTML content from the provided 'url' parameter (this is a DigiAlm/TCS iON response sheet URL). (3) Use cheerio to parse the HTML and extract: candidate information (name, roll number, etc. from header/info section), and for each question row: question number, section/subject name, chosen option, correct answer/status. (4) Calculate scores: +1 for correct, 0 for incorrect, 0 for unattempted, total out of 160. (5) Group results by section (Mathematics Q1-Q80, Physics Q81-Q120, Chemistry Q121-Q160). (6) Return JSON response in the exact format the frontend expects (see acceptance criteria).",
+    "Handle the response sheet HTML parsing robustly: DigiAlm response sheets typically have a table with columns like 'Question No', 'Question Type', 'Question ID', 'Option 1-4', 'Chosen Option', 'Correct Answer/Status'. Parse the table rows, identify sections from section headers or question number ranges. Handle cases where the candidate didn't attempt a question (chosen option is blank or '--').",
+    "Generate candidate_data as an HTML table string containing candidate info extracted from the response sheet (name, roll number, exam date, etc.)",
+    "Create index.html - a complete EAPCET 2026 Score Card Calculator frontend that: (a) Has input fields for Answer Key URL, Inter Marks, Category, Paper Language, (b) Makes POST request to the local server at '/api/answer-key-analyzer' instead of ScoreGuru, (c) Displays the scorecard results including: exam data image (if returned), candidate info table, overall statistics (total questions, attempted, unattempted, correct, incorrect, total score), section-wise breakdown with incorrect question numbers, (d) Uses jQuery for AJAX calls and Bootstrap/custom CSS for styling, (e) Removes the x-api-key and Authorization headers since they are no longer needed",
+    "Add proper error handling: return meaningful error messages if the URL is invalid, unreachable, or the HTML structure is unrecognized"
+  ],
+  "acceptance_criteria": [
+    "Running 'npm install' succeeds without errors",
+    "Running 'node server.js' starts the server on port 3000",
+    "POST /api/answer-key-analyzer accepts a URL parameter and returns JSON with fields: exam_data, candidate_data, cand_key, total_questions, total_attempted, total_unattempted, correct_answers, incorrect_answers, total_score, section_wise_results",
+    "section_wise_results is an array of objects with fields: sectionName, correct, incorrect, unattempted, attempted, totalScore, incorrectQuestions",
+    "The frontend HTML file loads in a browser and points to the local API endpoint (not ScoreGuru)",
+    "CORS is enabled so the frontend can call the API from any origin",
+    "Error responses include a meaningful error message field"
+  ],
+  "verification": [
+    "Run 'npm install' in /projects/sandbox/2026 and confirm it succeeds",
+    "Run 'node server.js' and confirm it starts listening on port 3000",
+    "Use curl to POST to http://localhost:3000/api/answer-key-analyzer with a test URL and confirm a JSON response is returned (even if it's an error for an invalid URL, the structure should be correct)",
+    "Verify index.html exists and contains AJAX call to '/api/answer-key-analyzer' (not scoreguru.in)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

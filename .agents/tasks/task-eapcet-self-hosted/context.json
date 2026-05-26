@@ -1,0 +1,20 @@
+{
+  "project_type": "Node.js Express backend + static HTML frontend for EAPCET 2026 Score Card Calculator",
+  "language": "JavaScript (Node.js backend, HTML/JS/jQuery frontend)",
+  "build_system": "npm",
+  "test_framework": "Manual testing via curl/HTTP requests (no test framework specified)",
+  "build_command": "npm install",
+  "test_command": "node server.js (start server and verify with curl)",
+  "verification_instructions": "1. Run npm install to install dependencies. 2. Start server with node server.js. 3. Verify server responds on the configured port. 4. Test POST /api/answer-key-analyzer endpoint with sample data.",
+  "snapshot_or_generated_files": null,
+  "setup_instructions": "npm install in the project root",
+  "environment_constraints": "OPEN_INTERNET - full npm and external URL access available. Node.js v22.22.3, npm 11.4.2 pre-installed.",
+  "contribution_requirements": "Greenfield project - no existing contribution guidelines.",
+  "key_patterns": "Express REST API pattern. Frontend uses jQuery AJAX. Response sheet URLs are from DigiAlm/TCS iON exam portals with HTML tables containing question data.",
+  "relevant_files": [
+    "package.json",
+    "server.js",
+    "index.html"
+  ],
+  "directory_structure": "Flat structure: server.js (Express backend), index.html (frontend), package.json (dependencies)"
+}
