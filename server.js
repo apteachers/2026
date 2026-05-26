@@ -7,16 +7,88 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Domain allowlist for SSRF mitigation. Set ALLOW_ANY_URL=true to bypass (for self-hosted deployments).
+const ALLOWED_DOMAINS = ['digialm.com', 'tcsion.com'];
+const ALLOW_ANY_URL = process.env.ALLOW_ANY_URL === 'true';
+
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname)));
 
+/**
+ * Escapes HTML special characters to prevent XSS when interpolating
+ * untrusted values into HTML strings.
+ */
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Validates that the provided URL is from an allowed domain.
+ * Returns null if valid, or an error message string if invalid.
+ */
+function validateUrl(urlStr) {
+  if (ALLOW_ANY_URL) return null;
+
+  let parsed;
+  try {
+    parsed = new URL(urlStr);
+  } catch (e) {
+    return 'Invalid URL format';
+  }
+
+  // Block non-HTTP(S) protocols
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return 'Only HTTP and HTTPS URLs are supported';
+  }
+
+  // Block private/internal IP ranges
+  const hostname = parsed.hostname;
+  if (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '::1' ||
+    hostname.startsWith('10.') ||
+    hostname.startsWith('192.168.') ||
+    hostname.startsWith('172.') ||
+    hostname === '169.254.169.254' ||
+    hostname.endsWith('.internal') ||
+    hostname.endsWith('.local')
+  ) {
+    return 'Internal/private URLs are not allowed';
+  }
+
+  // Check against domain allowlist
+  const domainAllowed = ALLOWED_DOMAINS.some(domain => {
+    return hostname === domain || hostname.endsWith('.' + domain);
+  });
+
+  if (!domainAllowed) {
+    return 'URL must be from a supported exam portal (digialm.com, tcsion.com). Set ALLOW_ANY_URL=true to bypass this check for self-hosted deployments.';
+  }
+
+  return null;
+}
+
 app.post('/api/answer-key-analyzer', async (req, res) => {
+  // interMarks, category, and paper_lang are collected by the frontend but unused here;
+  // they are placeholders for future rank estimation logic.
   const { url, paper_lang, category, category_2, rrb_branch, rrb_zone } = req.body;
 
   if (!url) {
     return res.status(400).json({ error: "URL is required" });
+  }
+
+  const urlError = validateUrl(url);
+  if (urlError) {
+    return res.status(400).json({ error: urlError });
   }
 
   let html;
@@ -51,7 +123,13 @@ function parseResponseSheet(html) {
   // Extract question data
   const questions = extractQuestions($);
 
-  // Define sections by question number ranges
+  // If no questions were found, the HTML is likely not a valid response sheet
+  if (questions.length === 0) {
+    throw new Error('No questions found in the response sheet');
+  }
+
+  // Section ranges are specific to EAPCET 2026 format.
+  // Update these if the exam structure changes in future years.
   const sections = [
     { name: 'Mathematics', start: 1, end: 80 },
     { name: 'Physics', start: 81, end: 120 },
@@ -193,7 +271,7 @@ function buildCandidateTable(info) {
   let html = '<table class="table table-bordered table-striped">';
   html += '<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>';
   for (const [key, value] of Object.entries(info)) {
-    html += `<tr><td><strong>${key}</strong></td><td>${value}</td></tr>`;
+    html += `<tr><td><strong>${escapeHtml(key)}</strong></td><td>${escapeHtml(value)}</td></tr>`;
   }
   html += '</tbody></table>';
   return html;

@@ -1,7 +1,14 @@
 {
   "task_id": "task-eapcet-self-hosted",
   "task_description": "Create a self-hosted EAPCET 2026 Score Card Calculator that replaces the external ScoreGuru API dependency with a local Node.js Express server that fetches, parses, and scores EAPCET response sheets.",
-  "status": "in_progress",
+  "status": "completed",
   "feature_order": ["FEAT-001"],
-  "blocked_reason": null
+  "blocked_reason": null,
+  "verification": {
+    "build": "pass",
+    "tests": "pass",
+    "test_quality": "pass",
+    "docker_build": "skipped",
+    "summary": "npm install succeeds (0 vulnerabilities). Server starts on port 3000. POST without URL returns 400. POST with invalid URL returns 502. POST with valid response sheet HTML correctly parses candidate info, calculates scores, groups by section, and returns exact expected JSON format. Frontend serves at root, uses relative API URL, no ScoreGuru references."
+  }
 }
